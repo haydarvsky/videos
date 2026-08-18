@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحةُ تحكّم المكتبةِ المرئية</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0A3428">
+<link rel="icon" href="img/logo-cream.svg">
+<link rel="stylesheet" href="css/admin.css">
+<style>
+  .thumbPrev{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:var(--green-deep);border:1px solid var(--line);display:grid;place-items:center}
+  .thumbPrev img{width:100%;height:100%;object-fit:cover}
+  .thumbPrev .ph{color:rgba(232,223,204,.55);font-size:16px}
+  .thumbPrev .badge{position:absolute;top:10px;inset-inline-end:10px;font-size:14px;background:rgba(0,0,0,.55);color:#fff;border-radius:100px;padding:1px 11px}
+  .catbox{display:flex;flex-wrap:wrap;gap:9px}
+  .catbox label{
+    display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:400;
+    border:1px solid var(--line);border-radius:100px;padding:5px 15px;background:#fff;
+    transition:border-color var(--t-mid) var(--e-out),background var(--t-mid) var(--e-out);
+  }
+  .catbox label:hover{border-color:var(--amber)}
+  .catbox label:has(input:checked){border-color:var(--amber);background:rgba(194,120,10,.08);font-weight:700;color:var(--amber)}
+  .catbox input{width:18px;height:18px;accent-color:var(--green);cursor:pointer}
+  .urlrow{display:flex;gap:8px;align-items:stretch}
+  .urlrow input{flex:1;min-width:0}
+  .urlrow .btn{white-space:nowrap}
+  .row .th{width:76px;height:44px;border-radius:8px;object-fit:cover;flex:none;background:rgba(15,76,58,.08);border:1px solid var(--line)}
+  .catmini{font-size:14px;color:rgba(42,26,15,.5)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <img class="mark" src="img/logo-cream.svg" alt="شعار حيدر">
+    <h1>لوحةُ تحكّم المكتبةِ المرئية <span id="mock" class="mockbadge" hidden>وضعُ تجربة</span></h1>
+    <span class="who" id="who"></span>
+    <span class="dirty" id="dirty" hidden>تغييراتٌ لم تُنشَر</span>
+    <a class="btn btn-ghost" href="index.html" target="_blank" rel="noopener">
+      عرضُ المكتبة
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>
+    </a>
+    <button class="btn btn-gold" id="save" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>
+      حفظٌ ونشر
+    </button>
+  </div>
+</header>
+
+<section class="gate" id="gate" hidden>
+  <h2>رمزُ الوصول إلى جِتهَب</h2>
+  <p>تحتاجُ اللوحةُ رمزاً يسمحُ بالكتابةِ في مستودع <code>haydarvsky/videos</code>. يُحفظُ في متصفّحِك وحده.</p>
+  <ol>
+    <li>افتحْ <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">إنشاءَ رمزٍ دقيق</a>.</li>
+    <li><b>Repository access</b> → <code>Only select repositories</code> → <code>videos</code>.</li>
+    <li><b>Permissions → Repository</b> → <code>Contents</code> = <code>Read and write</code>.</li>
+  </ol>
+  <div class="form">
+    <div class="f full">
+      <label for="token">الرمز</label>
+      <input id="token" type="text" placeholder="github_pat_… أو ghp_…" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="rowbtns">
+      <button class="btn btn-gold" id="tokenSave">تحقّقْ واحفظْ</button>
+      <button class="btn btn-line" id="tryMock">جرّبِ اللوحةَ بلا رمز</button>
+    </div>
+  </div>
+</section>
+
+<div class="wrap" id="app" hidden>
+  <div class="grid">
+
+    <section class="panel">
+      <h2>المقاطعُ المعروضة</h2>
+      <p class="hint">اسحبْ لترتيبِ الظهور، وانقرْ مقطعاً لتعديلِه. المميّزُ يُعرَضُ ببطاقةٍ عريضة.</p>
+      <div class="rows" id="rows"></div>
+      <div class="rowbtns">
+        <button class="btn btn-line" id="newBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          مقطعٌ جديد
+        </button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 id="edTitle">مقطعٌ جديد</h2>
+      <p class="hint">ألصقْ رابطَ يوتيوب واضغطْ «اجلبِ البيانات» — يُستخرَجُ العنوانُ والغلافُ تلقائياً، ثمّ اكتبِ النبذة واختر التصنيفات.</p>
+
+      <div class="form" id="form">
+
+        <div class="f full">
+          <label for="url">رابطُ يوتيوب</label>
+          <div class="urlrow">
+            <input id="url" type="text" placeholder="https://www.youtube.com/watch?v=…" spellcheck="false" dir="ltr">
+            <button class="btn btn-line" type="button" id="fetchBtn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
+              اجلبِ البيانات
+            </button>
+          </div>
+        </div>
+
+        <div class="f full">
+          <label for="title">اسمُ المقطع</label>
+          <input id="title" type="text" placeholder="سرد الصورة — علاقةُ الفنونِ البصرية بالسرد">
+        </div>
+
+        <div class="f full">
+          <label for="desc">النبذة</label>
+          <textarea id="desc" placeholder="عمّ يدورُ المقطع…"></textarea>
+        </div>
+
+        <div class="f full">
+          <label>التصنيفات <span class="sm">(يمكنُ اختيارُ أكثرَ من واحد)</span></label>
+          <div class="catbox" id="catbox"></div>
+        </div>
+
+        <div class="f">
+          <label for="newCat">تصنيفٌ جديد <span class="sm">(اختياري)</span></label>
+          <div class="urlrow">
+            <input id="newCat" type="text" placeholder="مثلاً: البودكاست">
+            <button class="btn btn-line" type="button" id="addCat">أضِفْ</button>
+          </div>
+        </div>
+
+        <div class="f">
+          <label for="duration">المدّة <span class="sm">(اختياري — ٥٤:١٢)</span></label>
+          <input id="duration" type="text" placeholder="1:04:20" dir="ltr" spellcheck="false">
+        </div>
+
+        <div class="drop" id="drop">
+          <b>غلافٌ من عندك (اختياري)</b>
+          أفلتْ صورةً هنا أو انقرْ للاختيار — وإلا أُخِذَ غلافُ يوتيوب تلقائياً
+          <div class="fname" id="fname" hidden></div>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+
+        <div class="rowbtns" id="coverBtns" hidden>
+          <button class="btn btn-line" type="button" id="dropCover">أعِدْ غلافَ يوتيوب</button>
+        </div>
+
+        <div class="checks">
+          <label><input type="checkbox" id="featured"> بطاقةٌ عريضة <span class="sm">(للمقطعِ الأبرز)</span></label>
+          <label><input type="checkbox" id="hidden"> مخفيّ</label>
+        </div>
+
+        <div class="rowbtns">
+          <button class="btn btn-gold" type="button" id="apply">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>
+            أثبِتِ التعديل
+          </button>
+          <button class="btn btn-line" type="button" id="cancel">إلغاء</button>
+          <button class="btn btn-red" type="button" id="del" hidden>احذفْ</button>
+        </div>
+      </div>
+
+      <div class="prev">
+        <h3>معاينةُ البطاقة</h3>
+        <div class="thumbPrev" id="thumbPrev"></div>
+        <div class="pcard" id="pcard" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div class="status" id="status"></div>
+
+<script src="js/gh-api.js"></script>
+<script src="js/imgtools.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
